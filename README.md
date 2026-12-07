@@ -116,7 +116,7 @@ mcpkit call browsermcp create_session '{}' --keepalive
 
 When using `--chain`, values from the previous JSON result can be referenced with `$prev.field`. If the previous result is plain text instead of JSON, it is available as `$prev._text`.
 
-For scripts, `--json` prints the result as exactly one JSON value: the structured content when the tool returns it, else the text parsed as JSON when it is valid JSON, else the text as a JSON string (with `--chain`, an array with one value per call). A result with non-text parts (images, resource links) comes back as `{"content":[...]}` holding the raw parts.
+For scripts, `--json` prints the result as exactly one JSON value: the structured content when the tool returns it, else the text parsed as JSON when it is valid JSON, else the text as a JSON string (with `--chain`, an array with one value per call). When the text arrives as several parts that are each a JSON object or array (a list sent one item per part), the value is the array of those items. A result with non-text parts (images, resource links) comes back as `{"content":[...]}` holding the raw parts.
 
 ```bash
 mcpkit call github list_repos '{"owner":"octocat"}' --json | jq '.[].name'

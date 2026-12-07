@@ -21,6 +21,7 @@ import { createProcessWatch } from '../sandbox/reaper.js';
 
 interface ExecOptions {
   code?: string;
+  file?: string;
   allow?: string[];
   allowReadOnly?: boolean;
   allowWrites?: boolean;
@@ -137,6 +138,7 @@ export function createExecCommand(): Command {
     .description('Run a script in a sandbox that exposes the registered MCP tools as functions')
     .argument('[file]', "script file, or '-' to read the script from stdin")
     .option('-c, --code <js>', 'script text, instead of a file')
+    .option('-f, --file <path>', 'script file, the same as giving it as the argument')
     .option(
       '--allow <patterns>',
       'allow matching tools: server.tool, server.*, *.tool or * (repeatable, comma-separated)',
@@ -175,7 +177,8 @@ export function createExecCommand(): Command {
 The script is the body of an async function: use await and return. TypeScript
 type annotations are stripped. It sees \`mcp\`, where mcp["server"].tool(args) and
 mcp.server.tool(args) call a registered MCP tool and resolve to its result (the
-structured content, else the text, parsed as JSON when it is JSON). A failed
+structured content, else the text, parsed as JSON when it is JSON; several text
+parts that are each a JSON object or array come back as an array). A failed
 tool call throws. \`console.log/info/warn/error\` are captured. There is no file,
 network, process or timer access, and no credentials: only the tools you allow.
 
@@ -206,6 +209,7 @@ Exit codes: 0 ok, 1 the script failed, 2 usage error.
 Examples:
   $ mcpkit exec -c 'return 1 + 1'
   $ mcpkit exec --allow-read-only script.js
+  $ mcpkit exec --allow-read-only -f script.js
   $ mcpkit exec --allow github.create_issue,github.add_label script.js
   $ echo 'return await mcp.docs.search({ query: "mcp" })' | mcpkit exec --allow docs.search -`)
     .exitOverride((error) => {
@@ -219,7 +223,9 @@ Examples:
       let allow: AllowRule[];
       try {
         const patterns = parseAllowPatterns(options.allow ?? []);
-        code = await readScript(file, options.code);
+        // -f is another way to give the positional script file, so the two cannot both be set.
+        if (file !== undefined && options.file !== undefined) throw new Error('give the script file once: as an argument or with --file, not both');
+        code = await readScript(options.file ?? file, options.code);
         const registered = patterns.length === 0 ? [] : Object.keys((await loadRegistry()).servers);
         const resolved = resolveAllowPatterns(patterns, registered);
         const warnings = [

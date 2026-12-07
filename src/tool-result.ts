@@ -21,10 +21,30 @@ function isTextPart(part: unknown): part is TextPart {
 }
 
 /**
+ * The parsed items of a result sent one JSON object or array per text part: two or more parts,
+ * every one a JSON object or array. Undefined otherwise, so plain text and bare scalars stay strings.
+ */
+function parseItemParts(parts: TextPart[]): unknown[] | undefined {
+  if (parts.length < 2) return undefined;
+  const items: unknown[] = [];
+  for (const part of parts) {
+    try {
+      const item: unknown = JSON.parse(part.text);
+      if (typeof item !== 'object' || item === null) return undefined;
+      items.push(item);
+    } catch {
+      return undefined;
+    }
+  }
+  return items;
+}
+
+/**
  * Normalise an MCP `tools/call` result.
  *
  * value: `structuredContent` when present; otherwise, if every content part is
- * text, the joined text parsed as JSON when it parses (else the string itself);
+ * text, the joined text parsed as JSON when it parses, else the array of the
+ * parts when each is a JSON object or array, else the joined string;
  * otherwise `{ content }` with the raw content parts.
  */
 export function normalizeToolResult(raw: unknown): NormalizedToolResult {
@@ -47,7 +67,9 @@ export function normalizeToolResult(raw: unknown): NormalizedToolResult {
     try {
       return { isError, value: JSON.parse(joined), text };
     } catch {
-      return { isError, value: joined, text };
+      // Some servers send a list result as one JSON text part per item, so the joined text is
+      // not JSON; give such a result back as the array of its items instead of one string.
+      return { isError, value: parseItemParts(textParts) ?? joined, text };
     }
   }
 

@@ -46,9 +46,24 @@ describe('normalizeToolResult', () => {
       expected: { isError: false, value: 'hello world', text: 'hello world' },
     },
     {
-      name: 'joins several text parts with newlines and keeps the string when the join is not JSON',
+      name: 'returns an array when every one of several text parts is a JSON object (a list result sent one part per item)',
       raw: { content: [text('{"a":1}'), text('{"b":2}')] },
-      expected: { isError: false, value: '{"a":1}\n{"b":2}', text: '{"a":1}\n{"b":2}' },
+      expected: { isError: false, value: [{ a: 1 }, { b: 2 }], text: '{"a":1}\n{"b":2}' },
+    },
+    {
+      name: 'returns an array when every one of several text parts is a JSON array',
+      raw: { content: [text('[1]'), text('[2,3]')] },
+      expected: { isError: false, value: [[1], [2, 3]], text: '[1]\n[2,3]' },
+    },
+    {
+      name: 'keeps the joined string when only some of several text parts are JSON objects',
+      raw: { content: [text('{"a":1}'), text('done')] },
+      expected: { isError: false, value: '{"a":1}\ndone', text: '{"a":1}\ndone' },
+    },
+    {
+      name: 'keeps the joined string when several text parts are bare JSON scalars',
+      raw: { content: [text('1'), text('2')] },
+      expected: { isError: false, value: '1\n2', text: '1\n2' },
     },
     {
       name: 'parses several text parts when the joined text is valid JSON',

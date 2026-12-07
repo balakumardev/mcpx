@@ -158,7 +158,7 @@ export function createCallCommand(): Command {
     .argument('[params]', 'Tool arguments as a JSON object', '{}')
     .option('--chain <calls...>', 'Run additional tool calls in the same MCP session. Format: "tool_name:{}" or "tool_name:{\\"key\\":\\"val\\"}". Use $prev.field to reference fields from the previous JSON result.')
     .option('--keepalive', 'Keep a stdio server session alive after the call until interrupted with Ctrl+C')
-    .option('--json', 'Print the result as one JSON value: the structured content, else the text parsed as JSON when it is valid JSON, else the text as a JSON string. With --chain, a JSON array with one value per call.')
+    .option('--json', 'Print the result as one JSON value: the structured content, else the text parsed as JSON when it is valid JSON, else the text as a JSON string (several text parts that are each a JSON object or array give an array). With --chain, a JSON array with one value per call.')
     .addHelpText('after', `
 Examples:
   Basic calls:
